@@ -1,11 +1,56 @@
-<h1>Detail Doctor{{ doc.id }}</h1>
-<p>{{ doc.first_name }} {{ doc.last_name }}</p>
-<p>{{ doc.email }}</p>
-<p>{{ doc.specialty }}</p>
-<ul>
-    {% for a in liste %}
-        <li>{{ a.reason }}</li>
-    {% empty %}
-        <p>liste vide</p>
-    {% endfor %}
-</ul>
+<h1>Détails du docteur</h1>
+
+<table border="1">
+    <tr>
+        <th>Nom d'utilisateur</th>
+        <td>{{ doc.username }}</td>
+    </tr>
+    <tr>
+        <th>Nom complet</th>
+        <td>{{ doc.first_name }} {{ doc.last_name }}</td>
+    </tr>
+    <tr>
+        <th>Email</th>
+        <td>{{ doc.email }}</td>
+    </tr>
+    <tr>
+        <th>Numéro de licence</th>
+        <td>{{ doc.license_number }}</td>
+    </tr>
+    <tr>
+        <th>Téléphone</th>
+        <td>{{ doc.phone }}</td>
+    </tr>
+    <tr>
+        <th>Spécialités</th>
+        <td>
+            {% for s in doc.specialties.all %}
+                {{ s.name }}{% if not forloop.last %}, {% endif %}
+            {% empty %}
+                Aucune spécialité
+            {% endfor %}
+        </td>
+    </tr>
+</table>
+
+<h2>Liste des rendez-vous</h2>
+
+<table border="1">
+    <thead>
+        <tr>
+            <th>Motif du rendez-vous</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for a in liste %}
+        <tr>
+            <td>{{ a.reason }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td>Liste vide</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>

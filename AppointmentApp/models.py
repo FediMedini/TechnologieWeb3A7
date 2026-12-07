@@ -28,7 +28,15 @@ class Appointment(models.Model):
 
     def clean(self):
         super().clean()
-        if self.appointment_date and self.appointment_date <= timezone.now():
+        # The "not in the past" rule only applies to a new appointment or when
+        # the date is being changed. Otherwise a patient could not edit the
+        # reason of an appointment whose date is already behind us.
+        # (Ported from the zip, whose check was inverted: it ran on unchanged dates.)
+        date_changed = self._state.adding or not Appointment.objects.filter(
+            pk=self.pk,
+            appointment_date=self.appointment_date,
+        ).exists()
+        if date_changed and self.appointment_date and self.appointment_date <= timezone.now():
             raise ValidationError("Appointment date cannot be in the past.")
 
         if self.doctor_id and self.appointment_date and Appointment.objects.filter(
@@ -51,3 +59,6 @@ class Appointment(models.Model):
         ]
         ordering = ['-appointment_date']
 
+    def __str__(self):
+        # Readable label for the admin and for the delete-confirmation page.
+        return f"RDV #{self.pk} - {self.reason[:40]}"

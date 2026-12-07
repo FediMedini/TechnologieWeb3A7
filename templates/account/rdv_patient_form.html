@@ -1,0 +1,7 @@
+<h1>Formulaire de modification du rdv {{ object.id }} d'un patient</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Enregistrer les modifications</button>
+</form>
+<p><a href="{% url 'listeRendezVousByPatient' object.patient_id %}">Annuler</a></p>

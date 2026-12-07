@@ -1,0 +1,6 @@
+<h1>Êtes-vous sûr de vouloir supprimer le RDV {{ object.id }} ?</h1>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit">OUI</button>
+    <a href="{% url 'listeRendezVousByPatient' object.patient_id %}">NON</a>
+</form>
