@@ -12,28 +12,43 @@ from .models import Doctor, Patient, Specialty
 
 def make_doctor(username="doc1", license_number="123456", phone="22111111"):
     doctor = Doctor.objects.create_user(
-        username=username, password="pass1234",
-        license_number=license_number, phone=phone,
+        username=username,
+        password="pass1234",
+        license_number=license_number,
+        phone=phone,
     )
-    doctor.specialties.add(Specialty.objects.get_or_create(name="Cardio", defaults={"description": "heart"})[0])
+    doctor.specialties.add(
+        Specialty.objects.get_or_create(
+            name="Cardio",
+            defaults={"description": "heart"},
+        )[0]
+    )
     return doctor
 
 
 def make_patient(username="pat1", national_id="12345678", phone="55111111"):
     return Patient.objects.create_user(
-        username=username, password="pass1234",
-        national_id=national_id, phone=phone,
+        username=username,
+        password="pass1234",
+        national_id=national_id,
+        phone=phone,
         birth_date=timezone.localdate() - timedelta(days=9000),
     )
 
 
-def make_appointment(patient, doctor, days=5, status=Appointment.Status.PENDING, reason="controle"):
-    # objects.create() does not call clean(), so past dates are possible (days < 0).
-    # Seconds are zeroed because the browser's datetime-local field only submits
-    # minutes, exactly like dates entered through the admin or a real form.
+def make_appointment(
+    patient,
+    doctor,
+    days=5,
+    status=Appointment.Status.PENDING,
+    reason="controle",
+):
     when = (timezone.now() + timedelta(days=days)).replace(second=0, microsecond=0)
     return Appointment.objects.create(
-        patient=patient, doctor=doctor, reason=reason, status=status,
+        patient=patient,
+        doctor=doctor,
+        reason=reason,
+        status=status,
         appointment_date=when,
     )
 
@@ -75,11 +90,15 @@ class PatientPagesTests(TestCase):
 
     def test_update_link_only_for_pending(self):
         pending = make_appointment(self.patient, self.doctor, days=5)
-        confirmed = make_appointment(self.patient, self.doctor, days=6, status=Appointment.Status.CONFIRMED)
+        confirmed = make_appointment(
+            self.patient,
+            self.doctor,
+            days=6,
+            status=Appointment.Status.CONFIRMED,
+        )
         response = self.client.get(reverse("listeRendezVousByPatient", args=[self.patient.pk]))
         self.assertContains(response, reverse("updateRDVByPatient", args=[pending.pk]))
         self.assertNotContains(response, reverse("updateRDVByPatient", args=[confirmed.pk]))
-        # delete stays available for both
         self.assertContains(response, reverse("deleteRDVByPatient", args=[confirmed.pk]))
 
 
@@ -92,9 +111,13 @@ class UpdateAppointmentTests(TestCase):
         self.back = reverse("listeRendezVousByPatient", args=[self.patient.pk])
 
     def post(self, when, reason="nouveau motif"):
-        return self.client.post(self.url, {
-            "appointment_date": when.strftime("%Y-%m-%dT%H:%M"), "reason": reason,
-        })
+        return self.client.post(
+            self.url,
+            {
+                "appointment_date": when.strftime("%Y-%m-%dT%H:%M"),
+                "reason": reason,
+            },
+        )
 
     def test_get_form_is_prefilled_with_datetime_local_value(self):
         response = self.client.get(self.url)
@@ -108,8 +131,8 @@ class UpdateAppointmentTests(TestCase):
         self.assertRedirects(response, self.back)
         self.rdv.refresh_from_db()
         self.assertEqual(self.rdv.reason, "nouveau motif")
-        self.assertEqual(self.rdv.status, Appointment.Status.PENDING)  # untouched
-        self.assertEqual(self.rdv.doctor, self.doctor)  # untouched
+        self.assertEqual(self.rdv.status, Appointment.Status.PENDING)
+        self.assertEqual(self.rdv.doctor, self.doctor)
 
     def test_cannot_move_to_the_past(self):
         response = self.post(timezone.localtime(timezone.now() - timedelta(days=1)))
@@ -124,10 +147,15 @@ class UpdateAppointmentTests(TestCase):
 
     def test_can_edit_reason_of_appointment_already_in_the_past(self):
         past = make_appointment(self.patient, self.doctor, days=-3)
-        response = self.client.post(reverse("updateRDVByPatient", args=[past.pk]), {
-            "appointment_date": timezone.localtime(past.appointment_date).strftime("%Y-%m-%dT%H:%M"),
-            "reason": "corrige",
-        })
+        response = self.client.post(
+            reverse("updateRDVByPatient", args=[past.pk]),
+            {
+                "appointment_date": timezone.localtime(past.appointment_date).strftime(
+                    "%Y-%m-%dT%H:%M"
+                ),
+                "reason": "corrige",
+            },
+        )
         self.assertRedirects(response, self.back)
         past.refresh_from_db()
         self.assertEqual(past.reason, "corrige")
@@ -145,7 +173,7 @@ class DeleteAppointmentTests(TestCase):
         rdv = make_appointment(patient, doctor)
         url = reverse("deleteRDVByPatient", args=[rdv.pk])
         self.assertContains(self.client.get(url), "OUI")
-        self.assertTrue(Appointment.objects.filter(pk=rdv.pk).exists())  # GET does not delete
+        self.assertTrue(Appointment.objects.filter(pk=rdv.pk).exists())
         response = self.client.post(url)
         self.assertRedirects(response, reverse("listeRendezVousByPatient", args=[patient.pk]))
         self.assertFalse(Appointment.objects.filter(pk=rdv.pk).exists())
@@ -159,3 +187,12 @@ class SpecialtyApiTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()[0]["name"], "Cardiology")
+
+    def test_specialty_doctors_endpoint_returns_doctors(self):
+        doctor = make_doctor()
+
+        response = APIClient().get("/api/specialtydoctors/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()[0]["username"], doctor.username)
+        self.assertNotIn("password", response.json()[0])
