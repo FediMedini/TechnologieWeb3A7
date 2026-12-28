@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from rest_framework.test import APIClient
 
 from AppointmentApp.models import Appointment
 
@@ -148,3 +149,13 @@ class DeleteAppointmentTests(TestCase):
         response = self.client.post(url)
         self.assertRedirects(response, reverse("listeRendezVousByPatient", args=[patient.pk]))
         self.assertFalse(Appointment.objects.filter(pk=rdv.pk).exists())
+
+
+class SpecialtyApiTests(TestCase):
+    def test_specialities_endpoint_returns_specialties(self):
+        Specialty.objects.create(name="Cardiology", description="Heart care")
+
+        response = APIClient().get("/api/specialities/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()[0]["name"], "Cardiology")

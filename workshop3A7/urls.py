@@ -16,10 +16,15 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
-from AccountApp.views import home   
+from rest_framework import routers
+from AccountApp.views_api import SpecialtyViewSet
+
+router = routers.DefaultRouter()
+router.register('specialities', SpecialtyViewSet, basename='speciality')
+router.register('specialties', SpecialtyViewSet, basename='specialty')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('account/',include('AccountApp.urls')),
-    
+    path('account/', include('AccountApp.urls')),
+    path('api/', include(router.urls)),
 ]
